@@ -20,7 +20,7 @@ from app.analytics import (
 from app.schedule import BIBLE_PART_DATES, NT_PART_DATES
 
 
-def test_single_성경일독_분석_레코드__완독_하차_미시작_분류():
+def test_single_성경일독_분석_레코드__완독_미완독_미시작_분류():
     partial_dates = {"2/2", "2/3"}
     users = {
         "complete": {"dates": set(BIBLE_PART_DATES[0]), "emoji": "😀"},
@@ -33,7 +33,7 @@ def test_single_성경일독_분석_레코드__완독_하차_미시작_분류():
 
     assert by_name["complete"].complete is True
     assert by_name["complete"].status == "완독"
-    assert by_name["partial"].status == "하차 추정"
+    assert by_name["partial"].status == "미완독"
     assert by_name["partial"].last_date == "2/3"
     assert "부근" in by_name["partial"].last_position
     assert by_name["none"].status == "미시작"
@@ -55,7 +55,7 @@ def test_dual_분석_레코드__투트랙을_한명으로_계산():
     assert record.read_count == 3
     assert record.expected_count == len(BIBLE_PART_DATES[0]) + len(NT_PART_DATES[0])
     assert record.complete is False
-    assert record.status == "하차 추정"
+    assert record.status == "미완독"
 
     summary = {row["group"]: row for row in summarize_records(records)}
     assert dual_record_count(records) == 1
@@ -122,7 +122,7 @@ def test_merged_분석_레코드__일반_동명이인은_각각_카운트():
     assert summary[GROUP_NT]["total"] == 1
 
 
-def test_진행률_분포와_하차_분포():
+def test_진행률_분포와_마지막_인증_분량_분포():
     users = {
         "complete": {"dates": set(BIBLE_PART_DATES[0]), "emoji": "😀"},
         "partial": {"dates": {"2/2", "2/3"}, "emoji": "🔥"},
@@ -145,7 +145,7 @@ def test_진행률_분포와_하차_분포():
     assert dropout[0]["names"] == "partial"
 
 
-def test_하차_분포__같은_주는_하나로_묶음():
+def test_마지막_인증_분량_분포__같은_주는_하나로_묶음():
     users = {
         "user1": {"dates": {"2/2", "2/3"}, "emoji": "😀"},
         "user2": {"dates": {"2/2", "2/4"}, "emoji": "🔥"},
@@ -160,7 +160,7 @@ def test_하차_분포__같은_주는_하나로_묶음():
     assert dropout[0]["names"] == "user1, user2"
 
 
-def test_하차_주_분포__같은_주_여러_위치를_하나로_묶음():
+def test_마지막_인증_분량_주_분포__같은_주_여러_위치를_하나로_묶음():
     bible_users = {
         "bible": {"dates": {"2/2"}, "emoji": "😀"},
     }
@@ -182,7 +182,7 @@ def test_하차_주_분포__같은_주_여러_위치를_하나로_묶음():
     assert dropout[0]["dual"] == 0
 
 
-def test_하차_주_분포__트랙_접두어와_중복_위치를_정리():
+def test_마지막_인증_분량_주_분포__트랙_접두어와_중복_위치를_정리():
     records = [
         AnalysisRecord(
             group=GROUP_BIBLE,
@@ -195,7 +195,7 @@ def test_하차_주_분포__트랙_접두어와_중복_위치를_정리():
             last_date="3/16",
             last_track=GROUP_BIBLE,
             last_position="사사기 부근",
-            status="하차 추정",
+            status="미완독",
             activity_dates=frozenset({"3/16"}),
         ),
         AnalysisRecord(
@@ -209,7 +209,7 @@ def test_하차_주_분포__트랙_접두어와_중복_위치를_정리():
             last_date="3/16",
             last_track="구약/신약",
             last_position="구약: 사사기 부근 / 신약: 룻기 부근 / 구약: 사사기 부근 / 신약: 사사기 부근",
-            status="하차 추정",
+            status="미완독",
             activity_dates=frozenset({"3/16"}),
         ),
     ]
@@ -264,7 +264,7 @@ def test_add_analysis_sheet__표와_차트_생성():
     assert ws.cell(24, 2).value == "100%"
     assert ws.cell(25, 2).value == "합"
     assert ws.cell(29, 2).value == "주차"
-    assert ws.cell(29, 3).value == "하차 주"
+    assert ws.cell(29, 3).value == "마지막 인증 분량 주"
     assert ws.cell(29, 4).value == "진행 위치"
     assert ws.cell(29, 5).value == "성경일독"
     assert ws.cell(29, 6).value == "신약일독"

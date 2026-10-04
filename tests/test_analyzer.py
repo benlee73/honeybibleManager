@@ -775,7 +775,7 @@ class TestBuildOutputXlsx:
         assert ws_analysis.cell(25, 2).value == "합"
         assert ws_analysis.cell(25, 3).value == "=SUM(C14:C24)"
         assert ws_analysis.cell(29, 2).value == "주차"
-        assert ws_analysis.cell(29, 3).value == "하차 주"
+        assert ws_analysis.cell(29, 3).value == "마지막 인증 분량 주"
         assert ws_analysis.cell(29, 4).value == "진행 위치"
         assert ws_analysis.cell(29, 5).value == "성경일독"
         assert ws_analysis.cell(29, 6).value == "신약일독"
@@ -816,7 +816,7 @@ class TestBuildOutputXlsx:
         assert "LOOKUP(" not in ws_helper.cell(2, 14).value
         assert "MAX(FILTER(COLUMN('꿀성경 진도표'!" in ws_helper.cell(2, 14).value
         assert ws_helper.cell(2, 10).value == "=N2"
-        assert ws_helper.cell(2, 13).value == '=IF(H2,"완독",IF(F2=0,"미시작","하차 추정"))'
+        assert ws_helper.cell(2, 13).value == '=IF(H2,"완독",IF(F2=0,"미시작","미완독"))'
         assert ws_helper.cell(2, 20).value.startswith("=IF(U2=0")
         assert "K2" not in ws_helper.cell(2, 20).value
         assert ws_helper.cell(2, 21).value == "=MAX(O2,R2)"

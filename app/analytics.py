@@ -162,7 +162,7 @@ def _status(read_count, complete):
         return "완독"
     if read_count == 0:
         return "미시작"
-    return "하차 추정"
+    return "미완독"
 
 
 def _single_record(name, data, group, track, part, leader=""):
@@ -325,7 +325,7 @@ def summarize_records(records):
         total = len(selected)
         complete_count = sum(1 for r in selected if r.complete)
         not_started = sum(1 for r in selected if r.status == "미시작")
-        dropout = sum(1 for r in selected if r.status == "하차 추정")
+        dropout = sum(1 for r in selected if r.status == "미완독")
         rates = [r.progress_rate for r in selected]
         avg_rate = sum(rates) / total if total else 0.0
         median_rate = median(rates) if rates else 0.0
@@ -368,11 +368,11 @@ def progress_distribution(records):
 
 
 def dropout_distribution(records, group=GROUP_ALL):
-    """하차 추정자의 마지막 인증 주+진행 위치 분포를 반환한다."""
+    """미완독자의 마지막 인증 주+진행 위치 분포를 반환한다."""
     selected = records if group == GROUP_ALL else [r for r in records if r.group == group]
     buckets = {}
     for record in selected:
-        if record.status != "하차 추정":
+        if record.status != "미완독":
             continue
         week_start, week_label = _week_bucket(record.last_date)
         normalized_position = _distribution_position(record.last_position)
@@ -402,11 +402,11 @@ def dropout_distribution(records, group=GROUP_ALL):
 
 
 def dropout_week_distribution(records, group=GROUP_ALL):
-    """하차 추정자의 마지막 인증 주 단위 분포를 반환한다."""
+    """미완독자의 마지막 인증 주 단위 분포를 반환한다."""
     selected = records if group == GROUP_ALL else [r for r in records if r.group == group]
     buckets = {}
     for record in selected:
-        if record.status != "하차 추정":
+        if record.status != "미완독":
             continue
         week_start, week_label = _week_bucket(record.last_date)
         item = buckets.setdefault(week_start, {
@@ -783,7 +783,7 @@ def _add_formula_helper_sheet(wb, records, source_groups, part):
             ws.cell(index, 12, f'=IF(J{index}="","미시작",P{index})')
             ws.cell(index, 22, f'=SUBSTITUTE(SUBSTITUTE(L{index}," 부근",""),"부근","")')
 
-        ws.cell(index, 13, f'=IF(H{index},"완독",IF(F{index}=0,"미시작","하차 추정"))')
+        ws.cell(index, 13, f'=IF(H{index},"완독",IF(F{index}=0,"미시작","미완독"))')
         ws.cell(index, 21, f"=MAX(O{index},R{index})")
         ws.cell(index, 20, (
             f'=IF(U{index}=0,"",IFERROR(INDEX($AE$2:$AE${map_end_row},'
@@ -828,7 +828,7 @@ def _summary_formula_rows(records, helper_info, start_row, start_col):
             avg = f"=IF({total_cell}=0,0,AVERAGE({progress_range}))"
             med = f"=IF({total_cell}=0,0,MEDIAN({progress_range}))"
             not_started = f'=COUNTIF({status_range},"미시작")'
-            dropout = f'=COUNTIF({status_range},"하차 추정")'
+            dropout = f'=COUNTIF({status_range},"미완독")'
         else:
             group_text = _xl_text(group)
             total = f"=COUNTIF({group_range},{group_text})"
@@ -836,7 +836,7 @@ def _summary_formula_rows(records, helper_info, start_row, start_col):
             avg = f"=IF({total_cell}=0,0,AVERAGEIF({group_range},{group_text},{progress_range}))"
             med = f"=IF({total_cell}=0,0,MEDIAN(FILTER({progress_range},{group_range}={group_text})))"
             not_started = f'=COUNTIFS({group_range},{group_text},{status_range},"미시작")'
-            dropout = f'=COUNTIFS({group_range},{group_text},{status_range},"하차 추정")'
+            dropout = f'=COUNTIFS({group_range},{group_text},{status_range},"미완독")'
         rate = f"=IF({total_cell}=0,0,{complete_cell}/{total_cell})"
         rows.append([group, total, complete, rate, avg, med, not_started, dropout])
     return rows
@@ -868,7 +868,7 @@ def _progress_bucket_formula(helper_info, bucket, group):
 def _formula_dropout_rows(records, helper_info, start_row, start_col):
     candidate_weeks = helper_info.get("dropout_weeks", [])
     if not candidate_weeks:
-        return [["-", "-", "하차 추정 없음", 0, 0, 0, 0], ["합", "", "", 0, 0, 0, 0]], [], 2
+        return [["-", "-", "미완독 없음", 0, 0, 0, 0], ["합", "", "", 0, 0, 0, 0]], [], 2
 
     helper = helper_info["name"]
     first = helper_info["first_row"]
@@ -885,7 +885,7 @@ def _formula_dropout_rows(records, helper_info, start_row, start_col):
         raw_total_cell = _cell_addr(raw_row, criteria_col + 5)
         week_start, week_end = _week_order_bounds(week_label)
         raw_match = (
-            f'({status_range}="하차 추정")*'
+            f'({status_range}="미완독")*'
             f'({last_order_range}>={week_start})*'
             f'({last_order_range}<={week_end})'
         )
@@ -1091,7 +1091,7 @@ def add_analysis_sheet(wb, records):
 
     row += 2
     _section_title(ws, row, col, "요약")
-    summary_headers = ["그룹", "전체 인원", "완독자", "완독률", "평균 진행률", "중앙 진행률", "미시작", "하차 추정"]
+    summary_headers = ["그룹", "전체 인원", "완독자", "완독률", "평균 진행률", "중앙 진행률", "미시작", "미완독"]
     summary_rows = [
         [
             item["group"],
@@ -1131,9 +1131,9 @@ def add_analysis_sheet(wb, records):
     ws.add_chart(chart, f"{CHART_ANCHOR_COL}11")
 
     row += len(dist_rows) + 4
-    _section_title(ws, row, col, "하차 추정 분포")
+    _section_title(ws, row, col, "마지막 인증 분량 분포")
     dropout_rows_data = dropout_week_distribution(records)
-    dropout_headers = ["주차", "하차 주", "진행 위치", "성경일독", "신약일독", "투트랙", "합"]
+    dropout_headers = ["주차", "마지막 인증 분량 주", "진행 위치", "성경일독", "신약일독", "투트랙", "합"]
     dropout_rows = [
         [
             f"{index}주차",
@@ -1147,7 +1147,7 @@ def add_analysis_sheet(wb, records):
         for index, item in enumerate(dropout_rows_data, start=1)
     ]
     if not dropout_rows:
-        dropout_rows = [["-", "-", "하차 추정 없음", 0, 0, 0, 0]]
+        dropout_rows = [["-", "-", "미완독 없음", 0, 0, 0, 0]]
     dropout_rows.append([
         "합",
         "",
@@ -1169,7 +1169,7 @@ def add_analysis_sheet(wb, records):
 
     if any(row_data[6] for row_data in dropout_rows):
         chart = BarChart()
-        chart.title = "하차 추정 분포"
+        chart.title = "마지막 인증 분량 분포"
         chart.y_axis.title = "인원"
         chart.x_axis.title = "주차"
         data = Reference(ws, min_col=col + 6, min_row=dropout_table_row,
@@ -1253,7 +1253,7 @@ def add_formula_analysis_sheet(wb, records, part=1):
 
     row += 2
     _section_title(ws, row, col, "요약")
-    summary_headers = ["그룹", "전체 인원", "완독자", "완독률", "평균 진행률", "중앙 진행률", "미시작", "하차 추정"]
+    summary_headers = ["그룹", "전체 인원", "완독자", "완독률", "평균 진행률", "중앙 진행률", "미시작", "미완독"]
     summary_table_row = row + 1
     summary_rows = _summary_formula_rows(records, helper_info, summary_table_row, col)
     _style_table(ws, summary_table_row, col, summary_headers, summary_rows, percent_cols={3, 4, 5})
@@ -1293,8 +1293,8 @@ def add_formula_analysis_sheet(wb, records, part=1):
     ws.add_chart(chart, f"{CHART_ANCHOR_COL}11")
 
     row += len(dist_rows) + 4
-    _section_title(ws, row, col, "하차 추정 분포")
-    dropout_headers = ["주차", "하차 주", "진행 위치", "성경일독", "신약일독", "투트랙", "합"]
+    _section_title(ws, row, col, "마지막 인증 분량 분포")
+    dropout_headers = ["주차", "마지막 인증 분량 주", "진행 위치", "성경일독", "신약일독", "투트랙", "합"]
     dropout_table_row = row + 1
     dropout_rows, dropout_raw_rows, dropout_visible_slots = _formula_dropout_rows(
         records,
@@ -1318,7 +1318,7 @@ def add_formula_analysis_sheet(wb, records, part=1):
         ws.column_dimensions[get_column_letter(hidden_col)].hidden = True
 
     chart = BarChart()
-    chart.title = "하차 추정 분포"
+    chart.title = "마지막 인증 분량 분포"
     chart.y_axis.title = "인원"
     chart.x_axis.title = "주차"
     data = Reference(ws, min_col=col + 6, min_row=dropout_table_row,
