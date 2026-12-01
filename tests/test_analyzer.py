@@ -268,6 +268,18 @@ class TestExtractTracks:
     def test_extract_tracks__키워드_없음__양쪽_트랙_반환(self):
         assert extract_tracks("2/2 🐷") == {"old", "new"}
 
+    # PART 3 투트랙 방은 두 트랙 모두 신약 책을 읽어 "신약1"(성경일독 트랙,
+    # 마태복음~)·"신약2"(신약일독 트랙, 빌립보서~)로 인증한다.
+    def test_extract_tracks__신약1_신약2__old_new_반환(self):
+        assert extract_tracks("10/5 신약1 신약2 ✨️") == {"old", "new"}
+
+    def test_extract_tracks__신약1만__old_반환(self):
+        # 토요일은 성경일독 트랙만 읽는다
+        assert extract_tracks("10/10 신약1 ⭐️") == {"old"}
+
+    def test_extract_tracks__신약2만__new_반환(self):
+        assert extract_tracks("10/9 신약2 ⭐️") == {"new"}
+
 
 class TestAnalyzeChatDual:
     def _make_csv(self, rows):
@@ -288,6 +300,16 @@ class TestAnalyzeChatDual:
         assert "user1" in result
         assert result["user1"]["dates_old"] == {"2/2", "2/4"}
         assert result["user1"]["dates_new"] == {"2/3", "2/4"}
+
+    def test_analyze_chat_dual__파트3_신약1_신약2_트랙_분리(self):
+        # 신약1=성경일독 트랙(월~토), 신약2=신약일독 트랙(월~금)
+        rows = [
+            ("user1", "10/9 신약1 신약2 ⭐️"),
+            ("user1", "10/10 신약1 ⭐️"),
+        ]
+        result = analyze_chat(rows=rows, track_mode="dual", part=3)
+        assert result["user1"]["dates_old"] == {"10/9", "10/10"}
+        assert result["user1"]["dates_new"] == {"10/9"}
 
     def test_analyze_chat_dual__키워드_없는_메시지_양쪽_트랙_체크(self):
         csv_text = self._make_csv([

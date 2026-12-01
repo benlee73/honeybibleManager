@@ -1,5 +1,6 @@
 import csv
 import io
+import re
 import unicodedata
 
 from app.date_parser import DATE_TIME_PATTERN, has_leading_tilde_catchup, parse_dates
@@ -195,11 +196,18 @@ def is_notice(message):
     return (message or "").lstrip().startswith(_NOTICE_MARK)
 
 
+# PART 3 투트랙 방은 두 트랙 모두 신약 책을 읽어 "신약1"(성경일독 트랙, 마태복음~)·
+# "신약2"(신약일독 트랙, 빌립보서~)로 인증한다. "신약"만 보면 성경일독 트랙이 통째로 빠진다.
+_NUMBERED_NT_TRACK = re.compile(r"신약([12])(?!\d)")
+
+
 def extract_tracks(message):
     tracks = set()
     if "구약" in message:
         tracks.add("old")
-    if "신약" in message:
+    for number in _NUMBERED_NT_TRACK.findall(message):
+        tracks.add("old" if number == "1" else "new")
+    if "신약" in _NUMBERED_NT_TRACK.sub("", message):
         tracks.add("new")
     if not tracks:
         tracks = {"old", "new"}
