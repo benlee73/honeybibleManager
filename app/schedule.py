@@ -172,8 +172,9 @@ def detect_schedule(rows, part=None):
     PART 1부터 이어온 방은 과거 파트 인증이 더 많아 메시지 기반 감지가
     직전 파트로 쏠리는 문제가 있었다.
 
-    트랙(bible/nt)은 해당 파트의 책 키워드로 판별한다. PART 3는 성경일독·
-    신약일독이 같은 책을 읽어 키워드만으로 구분되지 않으므로 bible이 기본이다.
+    트랙(bible/nt)은 해당 파트의 책 키워드로 판별한다. 성경일독 전용 키워드
+    등장 횟수와 신약일독 키워드 등장 횟수를 비교한다. PART 3는 신약일독 책이
+    성경일독 책에 모두 포함되므로 신약 쪽은 전용 키워드가 아니라 전체로 센다.
 
     rows: [(user, message), ...]
     반환: frozenset | None (꿀성경 인증 흔적이 없으면 None → 필터 미적용)
@@ -185,9 +186,12 @@ def detect_schedule(rows, part=None):
 
     bible_kw = _BIBLE_PART_KEYWORDS[part - 1]
     nt_kw = _NT_PART_KEYWORDS[part - 1]
-    # bible 전용 키워드 = bible_kw - nt_kw, nt 전용 = nt_kw - bible_kw
+    # bible 쪽은 전용 키워드(bible_kw - nt_kw)만 센다. nt 쪽은 nt_kw 전체를 센다.
+    # PART 3는 nt_kw(빌립보서~)가 bible_kw(마태복음~)에 모두 들어 있어 nt 전용
+    # 키워드가 없다 — 전용끼리 비교하면 신약 방을 절대 감지하지 못한다.
+    # 성경일독 방도 12월에는 빌립보서 이후를 읽지만, 그 전에 마태복음~에베소서
+    # 공지가 훨씬 많이 쌓여 있어 성경일독이 유지된다.
     bible_only = tuple(set(bible_kw) - set(nt_kw))
-    nt_only = tuple(set(nt_kw) - set(bible_kw))
     # 존재 여부가 아니라 등장 횟수로 비교한다. 방을 잘못 찾아 들어온 안내 한 건이
     # 트랙 전체를 뒤집는 사고가 실제로 있었다.
     bible_hits = 0
@@ -197,11 +201,10 @@ def detect_schedule(rows, part=None):
             continue
         if any(kw in message for kw in bible_only):
             bible_hits += 1
-        if any(kw in message for kw in nt_only):
+        if any(kw in message for kw in nt_kw):
             nt_hits += 1
 
-    # PART 3는 성경일독·신약일독이 같은 책을 읽어 전용 키워드가 겹치므로
-    # 양쪽 다 0이 되는 경우가 많다 — 그때는 bible이 기본값이다.
+    # 동점(양쪽 다 0 포함)이면 bible이 기본값이다.
     track = "nt" if nt_hits > bible_hits else "bible"
 
     logger.info(

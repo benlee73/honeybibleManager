@@ -273,12 +273,27 @@ class TestDetectSchedulePerPart:
         result = detect_schedule(rows, part=3)
         assert result is BIBLE_PART_DATES[2]
 
-    def test_파트3_신약일독은_키워드만으로_구분_불가__bible_기본(self):
-        # P3 성경일독·신약일독은 같은 책(빌립보서~요한계시록)을 읽으므로
-        # 키워드만으로는 트랙 구분 불가 — 안전하게 bible 기본
+    def test_파트3_신약일독_감지(self):
+        # P3 신약일독 책(빌립보서~)은 성경일독 책에도 모두 들어 있어 "신약 전용"
+        # 키워드가 없다. 전용 키워드끼리만 비교하면 신약 방을 절대 감지하지 못한다.
         rows = [("u", "빌립보서 10/5🍉"), ("u", "디모데전서 10/6🍉")]
         result = detect_schedule(rows, part=3)
-        assert result is BIBLE_PART_DATES[2]
+        assert result is NT_PART_DATES[2]
+
+    def test_파트3_신약일독_방에_성경일독_공지_한_건__신약일독_유지(self):
+        # 실데이터: 신약 방 방장이 성경일독 분량 공지를 한 번 잘못 붙여넣었다
+        rows = [("리더", f"🍯 요한일서 {n}") for n in range(1, 41)]
+        rows.append(("리더", "🗓️ 11/30\n고린도후서 13 , 갈라디아서 1-4"))
+
+        assert detect_schedule(rows, part=3) is NT_PART_DATES[2]
+
+    def test_파트3_성경일독_방_후반부__성경일독_유지(self):
+        # 성경일독도 12월에는 빌립보서 이후를 읽는다. 그 전에 마태복음~에베소서
+        # 공지가 훨씬 많이 쌓이므로 성경일독으로 남아야 한다.
+        rows = [("리더", f"🗓️ 마태복음 {n}") for n in range(1, 51)]
+        rows += [("리더", f"🗓️ 빌립보서 {n}") for n in range(1, 18)]
+
+        assert detect_schedule(rows, part=3) is BIBLE_PART_DATES[2]
 
 
 class TestDetectScheduleTrackByHitCount:
