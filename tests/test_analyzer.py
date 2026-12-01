@@ -1721,3 +1721,18 @@ class TestAnnouncementNotUsedForEmoji:
         result = analyze_chat(rows=rows, part=2)
 
         assert result["참여자"]["emoji"] == "🍉"
+
+    def test_꿀성경_규칙_안내의_예시도_인증이_아님(self):
+        # 교육국이 연 방은 "꿀성경 진행 방식 안내" 대신 "꿀성경 규칙"으로 안내한다
+        rules = (
+            "안녕하세요 교육국입니다 !\n"
+            "✔️ 꿀성경 규칙\n"
+            "① 매일 인증 방법\n"
+            "- 예시: 10/12🐷"
+        )
+        rows = [("방장", rules), ("참여자", "10/12 🍉")]
+
+        result = analyze_chat(rows=rows, part=3)
+
+        assert "방장" not in result
+        assert result["참여자"]["dates"] == {"10/12"}

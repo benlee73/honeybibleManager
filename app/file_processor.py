@@ -23,7 +23,8 @@ _ZIP_FILENAME_RE = re.compile(
     r"[Kk]akao[Tt]alk_Chat_(.+)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})"
 )
 
-_LEADER_KEYWORD = "꿀성경 진행 방식 안내"
+# 규칙 안내를 올린 사람이 방장이다. 교육국이 연 방은 "꿀성경 규칙"으로 안내한다.
+_LEADER_KEYWORDS = ("꿀성경 진행 방식 안내", "꿀성경 규칙")
 
 # 방 멤버 명단은 카톡 시스템 메시지에 그대로 남아 있다. CSV는 시스템 메시지도
 # 한 행으로 들어오지만 TXT/ZIP은 parse_txt가 걸러내므로 원문에서 직접 읽는다.
@@ -196,7 +197,7 @@ def clean_leader_name(name):
 def extract_leader(rows):
     """rows에서 방장(안내 메시지 발신자) 이름을 추출한다."""
     for user, message in rows:
-        if _LEADER_KEYWORD in message:
+        if any(keyword in message for keyword in _LEADER_KEYWORDS):
             return clean_leader_name(user)
     return None
 

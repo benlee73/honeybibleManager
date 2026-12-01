@@ -181,12 +181,13 @@ _NOTICE_MARK = "\U0001F5D3"  # 🗓
 
 # 규칙 안내 메시지. "예시: 2/12🐷" 줄이 멀티라인 분리 후 인증처럼 취급되어
 # 방장의 대표 이모티콘이 예시 이모티콘으로 잡히는 문제가 있었다.
-_ANNOUNCEMENT_MARK = "꿀성경 진행 방식 안내"
+# 교육국이 연 방은 "꿀성경 규칙"으로 안내한다.
+_ANNOUNCEMENT_MARKS = ("꿀성경 진행 방식 안내", "꿀성경 규칙")
 
 
 def is_announcement(message):
     """방 규칙 안내 메시지인지."""
-    return _ANNOUNCEMENT_MARK in (message or "")
+    return any(mark in (message or "") for mark in _ANNOUNCEMENT_MARKS)
 
 
 def is_notice(message):

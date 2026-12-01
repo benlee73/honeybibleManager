@@ -377,6 +377,14 @@ class TestExtractLeader:
         ]
         assert _extract_leader(rows) is None
 
+    def test_꿀성경_규칙_안내__방장_반환(self):
+        # 교육국이 연 방은 "꿀성경 규칙"으로 안내한다
+        rows = [
+            ("이찬영", "안녕하세요 교육국입니다 !\n✔️ 꿀성경 규칙\n- 예시: 10/12🐷"),
+            ("홍영서", "10/5🐶"),
+        ]
+        assert _extract_leader(rows) == "찬영"
+
     def test_빈_rows__None_반환(self):
         assert _extract_leader([]) is None
 
