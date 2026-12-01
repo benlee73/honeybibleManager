@@ -153,6 +153,18 @@
       "find": "6/12",
       "replace": "6/15",
       "nth": 2
+    },
+    {
+      "room": "📖2026 신약일독_Part3",
+      "user": "최찬영",
+      "find": "10/28",
+      "replace": "10/28🥕"
+    },
+    {
+      "room": "📖2026 신약일독_Part3",
+      "user": "최찬영",
+      "find": "11/30",
+      "replace": "11/30🥕"
     }
   ],
   "room_members": {
