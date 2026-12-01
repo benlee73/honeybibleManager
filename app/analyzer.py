@@ -106,6 +106,10 @@ def normalize_user_name(name: str) -> str:
         and not ch.isspace()
         and not ("A" <= ch <= "Z" or "a" <= ch <= "z")
     )
+    # 닉네임을 "이창원님"처럼 지은 경우. 접미사로 무조건 떼면 "김하님" 같은 실명이
+    # 깨지므로("형" 접미사 때 김도형이 깨진 전례) 3글자 이름 + 님인 4글자만 뗀다.
+    if len(result) == 4 and result.endswith("님"):
+        result = result[:-1]
     return result if result else name
 
 

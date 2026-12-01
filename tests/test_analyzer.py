@@ -1477,6 +1477,16 @@ class TestNormalizeUserName:
     def test_한글만__그대로(self):
         assert normalize_user_name("김철수") == "김철수"
 
+    def test_님_붙은_4글자__님_제거(self):
+        # 닉네임 자체를 "광천 98 이창원님"으로 지은 경우
+        assert normalize_user_name("광천 98 이창원님") == "이창원"
+
+    def test_님_붙은_3글자__유지(self):
+        assert normalize_user_name("김하님") == "김하님"
+
+    def test_님으로_안_끝나는_4글자__유지(self):
+        assert normalize_user_name("남궁민수") == "남궁민수"
+
 
 class TestResolveUnknownUsers:
     def test_기본_매칭__이모티콘으로_실제_사용자_식별(self):
